@@ -220,7 +220,7 @@ V.inicio=()=>{
   const ps=ativas(D.partidas),rj=rk(ps,'j'),rd=rk(ps,'d'),s=semanaAtual(),ws=s?naSemana(ps,s):[];
   const maisV=rj.slice().sort((a,b)=>b.v-a.v)[0],maisS=rj.slice().sort((a,b)=>b.max-a.max)[0],quente=rj.slice().sort((a,b)=>b.seq-a.seq)[0];
   const ant=D.semanas.filter(w=>w.fim<hoje()&&naSemana(ps,w).length).pop();
-  const melhor=rj.filter(x=>x.j>=5).sort((a,b)=>b.pct-a.pct)[0];
+  const melhor=rj.filter(x=>x.j>=5).sort((a,b)=>b.pct-a.pct)[0],melhorD=rd.filter(x=>x.j>=5).sort((a,b)=>b.pct-a.pct)[0];
   return `<button class="pri big" data-a="jogar">+ Registrar partida</button>
   <div class="grid">${card('Líder da semana',nomes(rk(ws,'j'),'j'),s?`até ${br(s.fim)}`:'','champ')}${card('Campeão da semana passada',ant?nomes(rk(naSemana(ps,ant),'j'),'j'):'—',ant?`${br(ant.inicio).slice(0,5)} a ${br(ant.fim).slice(0,5)}`:'ainda não há','champ')}</div>
   <h3>Ranking individual</h3>${podio(rj,'j')}${tabela(rj.slice(3,8),'j','')}<p><a href="#ranking" data-a="rank" data-id="j">Ver ranking completo</a></p>
@@ -228,7 +228,7 @@ V.inicio=()=>{
   <h3>Últimas partidas</h3>${lista(ps.slice(-3).reverse().map(m=>linha(m)),'Nenhuma partida registrada ainda.')}
   <h3>Destaques</h3><div class="grid">${card('Jogadores',D.jogadores.filter(j=>j.ativo).length)}${card('Partidas',ps.length)}
   ${card('Mais vitórias',maisV?nj(maisV.k):'—',maisV?maisV.v+(maisV.v>1?' vitórias':' vitória'):'')}${card('Maior sequência',maisS?.max?nj(maisS.k):'—',maisS?.max?maisS.max+(maisS.max>1?' seguidas':' vitória'):'')}
-  ${card('Em sequência agora',quente?.seq>1?nj(quente.k):'—',quente?.seq>1?quente.seq+' seguidas':'')}${card('Melhor aproveitamento',melhor?nj(melhor.k):'—',melhor?pct(melhor.pct):'mínimo de 5 jogos')}${card('Melhor dupla da semana',nomes(rk(ws,'d'),'d'))}</div>`;
+  ${card('Em sequência agora',quente?.seq>1?nj(quente.k):'—',quente?.seq>1?quente.seq+' seguidas':'')}${card('Melhor aproveitamento individual',melhor?nj(melhor.k):'—',melhor?pct(melhor.pct):'mínimo de 5 jogos')}${card('Melhor aproveitamento em dupla',melhorD?nd(melhorD.k):'—',melhorD?pct(melhorD.pct):'mínimo de 5 jogos')}${card('Melhor dupla da semana',nomes(rk(ws,'d'),'d'))}</div>`;
 };
 V.ranking=()=>{
   let h=`<h2>Ranking</h2>${seg('rank',tela.rank,[['j','Individual'],['d','Duplas'],['s','Semana']])}`;
