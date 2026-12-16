@@ -110,7 +110,7 @@ function ranking(partidas,tipo,nome){
   const t={},duelos={};
   const novo=k=>t[k]||(t[k]={k,v:0,d:0,seq:0,max:0,si:[0,0],du:[0,0]});
   for(const m of ativas(partidas)){
-    const dupla=!!m.a2; if(tipo==='d'&&!dupla)continue;
+    const dupla=!!m.a2; if(tipo==='d'?!dupla:dupla)continue;
     let [g,p]=lados(m); if(tipo==='d'){g=[par(g)];p=[par(p)]}
     for(const k of g){const x=novo(k);x.v++;x.seq++;x.max=Math.max(x.max,x.seq);(dupla?x.du:x.si)[0]++}
     for(const k of p){const x=novo(k);x.d++;x.seq=0;(dupla?x.du:x.si)[1]++}
@@ -123,6 +123,16 @@ function ranking(partidas,tipo,nome){
   l.sort((a,b)=>b.pts-a.pts||b.v-a.v||b.pct-a.pct||b.h-a.h||nome(a.k).localeCompare(nome(b.k),'pt-BR'));
   l.forEach((x,i)=>{const q=l[i-1];x.pos=q&&igual(q,x)&&q.h===x.h?q.pos:i+1});
   return l;
+}
+/* placar de um jogador separado em individual e em duplas */
+function placar(id,partidas){
+  const r={si:[0,0],du:[0,0]};
+  for(const m of ativas(partidas)){
+    if(![m.a1,m.a2,m.b1,m.b2].includes(id))continue;
+    const [g]=lados(m);
+    r[m.a2?'du':'si'][g.includes(id)?0:1]++;
+  }
+  return r;
 }
 </script>
 
@@ -233,7 +243,7 @@ V.ranking=()=>{
     ${card('Partidas',ps.length,`${ps.length-dup} individuais · ${dup} em dupla`)}${card('Jogadores participantes',j.length)}</div>
     <h3>Classificação da semana</h3>${tabela(j,'j','Nenhuma partida nesta semana.')}<h3>Duplas na semana</h3>${tabela(d,'d','Nenhuma partida em dupla nesta semana.')}`;
   }
-  return h+'<p class="hint">Vitória 3 pontos, derrota 0. Em dupla, cada vencedor ganha 3 pontos individuais. Desempate: vitórias, aproveitamento e confronto direto.</p>';
+  return h+'<p class="hint">Vitória 3 pontos, derrota 0. O ranking individual só conta partidas individuais; o de duplas, só partidas em dupla. Desempate: vitórias, aproveitamento e confronto direto.</p>';
 };
 function novaForm(){tela.editando=null;tela.lado='';tela.f={}}
 tela.f={};
@@ -270,13 +280,13 @@ function evolucao(id){
   <text x="36" y="144">${br(pts[0].s.fim).slice(0,5)}</text>${pts.length>1?`<text x="340" y="144" text-anchor="end">${br(pts.at(-1).s.fim).slice(0,5)}</text>`:''}</svg><small>Posição no ranking geral ao fim de cada semana</small></div>`;
 }
 V.jogador=()=>{
-  const j=jog(tela.id);if(!j)return vazio('Jogador não encontrado.');
+  const j=jog(tela.id);if(!j)return vazio('Jogador não encontrado.');const pl=placar(j.id,D.partidas);
   const x=rk(D.partidas,'j').find(y=>y.k===j.id),ps=ativas(D.partidas).filter(m=>[m.a1,m.a2,m.b1,m.b2].includes(j.id));
   const conf={};ps.forEach(m=>{const [g,p]=lados(m),ganhou=g.includes(j.id);(ganhou?p:g).forEach(o=>{conf[o]??=[0,0];conf[o][ganhou?0:1]++})});
   const tem=D.partidas.some(m=>[m.a1,m.a2,m.b1,m.b2].includes(j.id));
   return `<h2>${esc(j.nome)}</h2>${j.ativo?'':'<p class="hint">Desativado</p>'}
   <div class="grid">${card('Posição no ranking',x?x.pos+'º':'—',x?x.pts+' pontos':'')}${card('Aproveitamento',x?pct(x.pct):'—',x?`${x.v} V · ${x.d} D`:'')}
-  ${card('Sequência atual',x?.seq??0,`maior: ${x?.max??0}`)}${card('Individual',x?`${x.si[0]} V · ${x.si[1]} D`:'—')}${card('Em duplas',x?`${x.du[0]} V · ${x.du[1]} D`:'—')}</div>
+  ${card('Sequência atual',x?.seq??0,`maior: ${x?.max??0}`)}${card('Individual',`${pl.si[0]} V · ${pl.si[1]} D`,'partidas individuais')}${card('Em duplas',`${pl.du[0]} V · ${pl.du[1]} D`,'partidas em dupla')}</div>
   <h3>Evolução</h3>${evolucao(j.id)}
   <h3>Confrontos diretos</h3>${lista(Object.entries(conf).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]).map(([o,[v,d]])=>`<li><div class="who">${esc(nj(o))}</div><b>${v} V · ${d} D</b></li>`),'Nenhum confronto ainda.')}
   <h3>Partidas</h3>${lista(ps.slice(-30).reverse().map(m=>linha(m)),'Nenhuma partida ainda.')}
@@ -300,7 +310,7 @@ V.estatisticas=()=>{
   const conf={};ps.filter(m=>m.a2).forEach(m=>{const [g,p]=lados(m).map(par),[a,b]=[g,p].sort();const c=conf[a+'|'+b]??={a,b,va:0,vb:0};g===a?c.va++:c.vb++});
   return `<h2>Estatísticas</h2><h3>Individuais</h3><div class="grid">${top(j,x=>x.v,'j',x=>x.v+' vitórias','Mais vitórias')}${top(j,x=>x.max,'j',x=>x.max+' seguidas','Maior sequência')}
   ${top(j,x=>x.pct,'j',x=>pct(x.pct),'Melhor aproveitamento',5)}${top(j,x=>x.j,'j',x=>x.j+' jogos','Mais partidas')}</div>
-  <h3>Individual e duplas, por jogador</h3>${lista(j.map(x=>`<li><div class="who"><a href="#jogador-${x.k}"><b>${esc(nj(x.k))}</b></a><small>Individual: ${x.si[0]} V · ${x.si[1]} D — Duplas: ${x.du[0]} V · ${x.du[1]} D</small></div></li>`),'Sem partidas.')}
+  <h3>Individual e duplas, por jogador</h3>${lista(porNome(D.jogadores).map(p=>({p,pl:placar(p.id,ps)})).filter(x=>x.pl.si.concat(x.pl.du).some(Boolean)).map(({p,pl})=>`<li><div class="who"><a href="#jogador-${p.id}"><b>${esc(p.nome)}</b></a><small>Individual: ${pl.si[0]} V · ${pl.si[1]} D — Duplas: ${pl.du[0]} V · ${pl.du[1]} D</small></div></li>`),'Sem partidas.')}
   <p class="hint">A evolução de posição está no perfil de cada jogador.</p>
   <h3>Duplas</h3><div class="grid">${top(d,x=>x.v,'d',x=>x.v+' vitórias','Mais vitórias')}${top(d,x=>x.pct,'d',x=>pct(x.pct),'Melhor aproveitamento',5)}${top(d,x=>x.j,'d',x=>x.j+' jogos','Dupla mais utilizada')}</div>
   <h3>Confrontos entre duplas</h3>${lista(Object.values(conf).map(c=>`<li><div class="who"><b>${esc(nd(c.a))}: ${c.va}</b><b>${esc(nd(c.b))}: ${c.vb}</b></div></li>`),'Nenhuma partida em dupla.')}`;
